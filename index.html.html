@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mistake Memory AI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--blue:#2563eb;--blue-light:#eff6ff;--blue-mid:#bfdbfe;--red:#ef4444;--red-light:#fef2f2;--green:#22c55e;--green-light:#f0fdf4;--orange:#f97316;--yellow:#eab308;--gray:#6b7280;--gray-light:#f9fafb;--gray-border:#e5e7eb;--white:#fff;--dark:#111827;--dark2:#1f2937;--dark3:#374151}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f1f5f9;color:var(--dark);min-height:100vh}
+.app{max-width:900px;margin:0 auto;padding:16px}
+header{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;border-radius:16px;padding:20px 24px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 20px #2563eb40}
+header h1{font-size:1.4rem;font-weight:700;letter-spacing:-.3px}
+header h1 span{opacity:.8;font-size:.85rem;display:block;font-weight:400;margin-top:2px}
+.streak-badge{background:#fff2;border:1px solid #fff3;padding:8px 14px;border-radius:10px;text-align:center;font-size:.8rem}
+.streak-badge strong{display:block;font-size:1.3rem}
+.motivational{background:linear-gradient(135deg,#eff6ff,#e0f2fe);border:1px solid var(--blue-mid);border-radius:12px;padding:14px 18px;margin-bottom:20px;font-size:.9rem;color:#1e40af;display:flex;align-items:center;gap:10px}
+.motivational .icon{font-size:1.4rem}
+nav{display:flex;gap:6px;margin-bottom:20px;background:var(--white);padding:6px;border-radius:12px;box-shadow:0 2px 8px #0000000d;overflow-x:auto}
+nav button{flex:1;min-width:100px;padding:9px 12px;border:none;background:none;border-radius:8px;cursor:pointer;font-size:.8rem;font-weight:600;color:var(--gray);transition:.2s;white-space:nowrap}
+nav button.active{background:var(--blue);color:#fff;box-shadow:0 2px 8px #2563eb40}
+nav button:hover:not(.active){background:var(--gray-light)}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--white);border-radius:14px;padding:20px;box-shadow:0 2px 10px #0000000d;margin-bottom:16px}
+.card h2{font-size:1rem;font-weight:700;margin-bottom:16px;color:var(--dark2)}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--dark3);margin-bottom:5px}
+input,textarea,select{width:100%;padding:10px 12px;border:1.5px solid var(--gray-border);border-radius:8px;font-size:.88rem;color:var(--dark);background:var(--gray-light);transition:.2s;font-family:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);background:#fff}
+textarea{resize:vertical;min-height:70px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-group{margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;border-radius:8px;cursor:pointer;font-size:.88rem;font-weight:600;transition:.2s}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#1d4ed8}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-outline{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}.btn-outline:hover{background:var(--blue-light)}
+.btn-gray{background:var(--gray-light);color:var(--dark3);border:1.5px solid var(--gray-border)}.btn-gray:hover{background:#e5e7eb}
+.btn-full{width:100%;justify-content:center}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:var(--white);border-radius:12px;padding:16px;text-align:center;box-shadow:0 2px 8px #0000000d}
+.stat-card .num{font-size:2rem;font-weight:800;line-height:1}
+.stat-card .lbl{font-size:.75rem;color:var(--gray);margin-top:4px}
+.stat-card.blue .num{color:var(--blue)}.stat-card.green .num{color:var(--green)}.stat-card.red .num{color:var(--red)}
+.progress-wrap{background:var(--white);border-radius:12px;padding:16px;box-shadow:0 2px 8px #0000000d;margin-bottom:20px}
+.progress-wrap .lbl{display:flex;justify-content:space-between;font-size:.82rem;font-weight:600;margin-bottom:8px}
+.progress-bar{height:12px;background:var(--gray-border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:99px;transition:width .6s ease}
+.filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.filters input,.filters select{flex:1;min-width:120px;margin:0}
+.mistake-cards{display:grid;gap:12px}
+.m-card{background:var(--white);border-radius:12px;padding:16px;box-shadow:0 2px 8px #0000000d;border-left:4px solid var(--blue);transition:.2s;position:relative}
+.m-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0000001a}
+.m-card.improving{border-left-color:var(--green)}
+.m-card.frequent{border-left-color:var(--red)}
+.m-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.m-card-title{font-weight:700;font-size:.9rem}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:600}
+.badge-blue{background:var(--blue-light);color:var(--blue)}
+.badge-red{background:var(--red-light);color:var(--red)}
+.badge-green{background:var(--green-light);color:#16a34a}
+.badge-orange{background:#fff7ed;color:var(--orange)}
+.badge-yellow{background:#fefce8;color:#a16207}
+.m-card-body{font-size:.82rem;color:var(--gray);margin-bottom:10px}
+.m-card-body strong{color:var(--dark3)}
+.m-card-footer{display:flex;align-items:center;justify-content:space-between}
+.rep-count{font-size:.75rem;color:var(--gray)}
+.rep-count span{color:var(--red);font-weight:700}
+.delete-btn{background:none;border:none;cursor:pointer;color:#d1d5db;font-size:1rem;padding:2px;transition:.2s}
+.delete-btn:hover{color:var(--red)}
+.empty{text-align:center;padding:48px 20px;color:var(--gray)}
+.empty .icon{font-size:3rem;margin-bottom:12px}
+.revision-box{background:var(--white);border-radius:16px;padding:28px;box-shadow:0 4px 20px #0000001a;max-width:600px;margin:0 auto}
+.revision-box .step-label{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:6px}
+.revision-box .question{font-size:1.05rem;font-weight:600;color:var(--dark);margin-bottom:20px;line-height:1.5}
+.answer-reveal{background:var(--green-light);border:1.5px solid #86efac;border-radius:10px;padding:14px;margin-bottom:14px}
+.answer-reveal .albl{font-size:.75rem;font-weight:700;color:#16a34a;margin-bottom:4px}
+.answer-reveal .atext{font-weight:600;color:#15803d}
+.explanation-box{background:var(--blue-light);border:1.5px solid var(--blue-mid);border-radius:10px;padding:12px;margin-bottom:16px;font-size:.85rem;color:#1e40af}
+.wrong-box{background:var(--red-light);border:1.5px solid #fca5a5;border-radius:10px;padding:12px;margin-bottom:14px;font-size:.85rem}
+.self-check{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.warning-banner{background:#fff7ed;border:1.5px solid #fed7aa;border-radius:10px;padding:12px;margin-bottom:16px;font-size:.85rem;color:#9a3412;display:flex;align-items:center;gap:8px}
+.revision-nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.revision-counter{font-size:.82rem;color:var(--gray)}
+.insights-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.insight-card{background:var(--white);border-radius:12px;padding:16px;box-shadow:0 2px 8px #0000000d}
+.insight-card h3{font-size:.82rem;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.weak-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--gray-border)}
+.weak-item:last-child{border:none}
+.weak-item .wname{font-size:.88rem;font-weight:600}
+.weak-item .wcount{font-size:.8rem;color:var(--red);font-weight:700}
+.insight-bar{height:8px;background:var(--gray-border);border-radius:99px;overflow:hidden;margin-top:6px}
+.insight-bar-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--orange));border-radius:99px}
+.big-insight{background:linear-gradient(135deg,#fef2f2,#fff7ed);border:1.5px solid #fed7aa;border-radius:12px;padding:16px;margin-bottom:14px}
+.big-insight .lbl{font-size:.75rem;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.big-insight .val{font-size:1rem;font-weight:700;color:var(--dark2)}
+.focus-wrap{text-align:center;max-width:400px;margin:0 auto}
+.timer-circle{width:200px;height:200px;border-radius:50%;border:8px solid var(--blue-mid);display:flex;align-items:center;justify-content:center;margin:24px auto;background:linear-gradient(135deg,var(--blue-light),#e0f2fe);position:relative;box-shadow:0 8px 32px #2563eb20}
+.timer-time{font-size:2.4rem;font-weight:800;color:var(--blue)}
+.timer-label{font-size:.75rem;color:var(--gray);margin-top:2px}
+.focus-msg{background:linear-gradient(135deg,var(--blue-light),#e0f2fe);border:1.5px solid var(--blue-mid);border-radius:12px;padding:14px;margin:16px 0;font-size:.9rem;color:#1e40af;font-weight:600}
+.focus-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.session-duration{display:flex;gap:8px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+.session-duration button{padding:6px 14px;border:1.5px solid var(--gray-border);background:#fff;border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--dark3);transition:.2s}
+.session-duration button.selected{border-color:var(--blue);color:var(--blue);background:var(--blue-light)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--dark2);color:#fff;padding:12px 18px;border-radius:10px;font-size:.85rem;font-weight:600;z-index:999;transform:translateY(80px);opacity:0;transition:.3s;max-width:280px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:#15803d}
+.toast.error{background:#dc2626}
+@media(max-width:600px){.form-row{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(3,1fr)}.insights-grid{grid-template-columns:1fr}.self-check{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>🧠 Mistake Memory AI
+        <span>Smart Learning System</span>
+      </h1>
+    </div>
+    <div class="streak-badge">
+      <strong id="streakNum">0</strong>
+      🔥 Day Streak
+    </div>
+  </header>
+
+  <div class="motivational">
+    <span class="icon">💡</span>
+    <span id="motivMsg"></span>
+  </div>
+
+  <nav>
+    <button class="active" onclick="switchTab('add')">➕ Add Mistake</button>
+    <button onclick="switchTab('dashboard')">📋 Dashboard</button>
+    <button onclick="switchTab('revision')">🔁 Revision</button>
+    <button onclick="switchTab('insights')">📊 Insights</button>
+    <button onclick="switchTab('focus')">🎯 Focus</button>
+  </nav>
+
+  <!-- ADD MISTAKE -->
+  <div id="tab-add" class="tab active">
+    <div class="card">
+      <h2>➕ Add a New Mistake</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Subject</label>
+          <select id="f-subject">
+            <option value="">Select Subject</option>
+            <option>Math</option><option>Science</option><option>English</option>
+            <option>History</option><option>Geography</option><option>Physics</option>
+            <option>Chemistry</option><option>Biology</option><option>Economics</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Topic</label>
+          <input id="f-topic" type="text" placeholder="e.g. Quadratic Equations">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Question</label>
+        <textarea id="f-question" placeholder="Write the question or problem..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Your Wrong Answer</label>
+          <input id="f-wrong" type="text" placeholder="What you answered...">
+        </div>
+        <div class="form-group">
+          <label>Correct Answer</label>
+          <input id="f-correct" type="text" placeholder="The right answer...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Explanation (optional)</label>
+        <textarea id="f-explanation" placeholder="Why is the correct answer right? Any notes..." style="min-height:55px"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Reason for Mistake</label>
+        <select id="f-reason">
+          <option value="">Select Reason</option>
+          <option>Concept Error</option>
+          <option>Silly Mistake</option>
+          <option>Time Pressure</option>
+          <option>Guess</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addMistake()">💾 Save Mistake</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="tab">
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="num" id="s-total">0</div><div class="lbl">Total Mistakes</div></div>
+      <div class="stat-card green"><div class="num" id="s-improved">0</div><div class="lbl">Improved</div></div>
+      <div class="stat-card red"><div class="num" id="s-repeated">0</div><div class="lbl">Repeated</div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="lbl"><span>Improvement Progress</span><span id="prog-pct">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="filters">
+      <input id="search" type="text" placeholder="🔍 Search topic or subject..." oninput="renderDashboard()">
+      <select id="filter-subject" onchange="renderDashboard()">
+        <option value="">All Subjects</option>
+        <option>Math</option><option>Science</option><option>English</option>
+        <option>History</option><option>Geography</option><option>Physics</option>
+        <option>Chemistry</option><option>Biology</option><option>Economics</option><option>Other</option>
+      </select>
+      <select id="filter-reason" onchange="renderDashboard()">
+        <option value="">All Reasons</option>
+        <option>Concept Error</option><option>Silly Mistake</option><option>Time Pressure</option><option>Guess</option>
+      </select>
+    </div>
+    <div class="mistake-cards" id="mistake-list"></div>
+  </div>
+
+  <!-- REVISION -->
+  <div id="tab-revision" class="tab">
+    <div id="rev-start" class="card" style="text-align:center;padding:36px">
+      <div style="font-size:3rem;margin-bottom:12px">🔁</div>
+      <h2 style="margin-bottom:8px">Smart Revision Mode</h2>
+      <p style="color:var(--gray);font-size:.88rem;margin-bottom:20px">Go through your mistakes one by one. Track what you've mastered and what still needs work.</p>
+      <button class="btn btn-primary" onclick="startRevision()">▶ Start Smart Revision</button>
+    </div>
+    <div id="rev-active" style="display:none">
+      <div class="revision-box">
+        <div id="rev-warning" class="warning-banner" style="display:none">⚠️ <span>This mistake is repeating frequently!</span></div>
+        <div class="step-label" id="rev-step-label">Step 1 of 4</div>
+        <div id="rev-badges" class="badges" style="margin-bottom:10px"></div>
+        <div class="question" id="rev-question"></div>
+        <div id="rev-wrong" class="wrong-box" style="display:none">
+          <div style="font-size:.72rem;font-weight:700;color:var(--red);margin-bottom:4px">YOUR WRONG ANSWER</div>
+          <div id="rev-wrong-text" style="font-weight:600"></div>
+        </div>
+        <div id="rev-answer" style="display:none">
+          <div class="answer-reveal">
+            <div class="albl">✅ CORRECT ANSWER</div>
+            <div class="atext" id="rev-correct-text"></div>
+          </div>
+          <div id="rev-explanation" class="explanation-box" style="display:none"></div>
+        </div>
+        <div id="rev-btn-show" style="text-align:center">
+          <button class="btn btn-outline btn-full" onclick="showAnswer()">👁 Show Answer</button>
+        </div>
+        <div id="rev-self-check" style="display:none">
+          <div style="font-size:.88rem;font-weight:600;color:var(--dark3);margin-bottom:10px;text-align:center">Did you get it correct this time?</div>
+          <div class="self-check">
+            <button class="btn btn-success" onclick="markResult(true)">✅ Yes, I got it!</button>
+            <button class="btn btn-danger" onclick="markResult(false)">❌ No, still wrong</button>
+          </div>
+        </div>
+        <div class="revision-nav">
+          <span class="revision-counter" id="rev-counter">1 / 1</span>
+          <button class="btn btn-gray" onclick="endRevision()">✕ End Session</button>
+        </div>
+      </div>
+    </div>
+    <div id="rev-done" style="display:none" class="card" style="text-align:center;padding:36px">
+      <div style="font-size:3rem;margin-bottom:12px">🎉</div>
+      <h2 style="margin-bottom:8px">Session Complete!</h2>
+      <p id="rev-done-msg" style="color:var(--gray);font-size:.88rem;margin-bottom:20px"></p>
+      <button class="btn btn-primary" onclick="startRevision()">🔄 Revise Again</button>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div id="tab-insights" class="tab">
+    <div id="insights-content"></div>
+  </div>
+
+  <!-- FOCUS -->
+  <div id="tab-focus" class="tab">
+    <div class="card focus-wrap">
+      <div style="font-size:2.5rem;margin-bottom:8px">🎯</div>
+      <h2 style="margin-bottom:4px">Focus Mode</h2>
+      <p style="color:var(--gray);font-size:.85rem;margin-bottom:16px">Deep work session to eliminate your mistakes</p>
+      <div class="session-duration">
+        <button class="selected" onclick="setDuration(this,25)">25 min</button>
+        <button onclick="setDuration(this,15)">15 min</button>
+        <button onclick="setDuration(this,45)">45 min</button>
+        <button onclick="setDuration(this,60)">60 min</button>
+      </div>
+      <div class="timer-circle">
+        <div>
+          <div class="timer-time" id="timer-display">25:00</div>
+          <div class="timer-label" id="timer-state-label">Ready</div>
+        </div>
+      </div>
+      <div class="focus-msg" id="focus-msg">Set your intention and start focusing on eliminating mistakes! 🚀</div>
+      <div class="focus-controls">
+        <button class="btn btn-primary" id="focus-start-btn" onclick="focusStart()">▶ Start Session</button>
+        <button class="btn btn-gray" id="focus-reset-btn" onclick="focusReset()">↺ Reset</button>
+      </div>
+      <div id="focus-sessions-done" style="margin-top:16px;font-size:.82rem;color:var(--gray)"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const KEYS = {mistakes:'mmAI_mistakes',streak:'mmAI_streak',focus:'mmAI_focus'};
+const motives = [
+  "Mistakes are proof that you are learning. 📚",
+  "Every mistake is a step closer to mastery. 🏆",
+  "Revise your mistakes today and grow stronger! 💪",
+  "Your past errors are your future strength. 🌟"
+];
+
+let mistakes = JSON.parse(localStorage.getItem(KEYS.mistakes)||'[]');
+let streakData = JSON.parse(localStorage.getItem(KEYS.streak)||'{"streak":0,"best":0,"lastDate":""}');
+let focusData = JSON.parse(localStorage.getItem(KEYS.focus)||'{"sessions":0}');
+let revList = [], revIdx = 0, revShowAnswer = false;
+let focusDuration = 25 * 60, focusRemaining = 25 * 60, focusInterval = null, focusRunning = false;
+
+function save(){localStorage.setItem(KEYS.mistakes,JSON.stringify(mistakes));}
+function saveStreak(){localStorage.setItem(KEYS.streak,JSON.stringify(streakData));}
+function saveFocus(){localStorage.setItem(KEYS.focus,JSON.stringify(focusData));}
+
+function toast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show '+(type||'');
+  setTimeout(()=>t.className='toast',2500);
+}
+
+// ── STREAK ────────────────────────────────────────────────────────────────────
+function updateStreak(){
+  const today=new Date().toDateString();
+  const last=streakData.lastDate;
+  if(last===today) return;
+  const yesterday=new Date(Date.now()-86400000).toDateString();
+  if(last===yesterday){streakData.streak++;}
+  else if(last!==''){streakData.streak=1;}
+  else{streakData.streak=1;}
+  streakData.best=Math.max(streakData.streak,streakData.best);
+  streakData.lastDate=today;
+  saveStreak();
+}
+updateStreak();
+document.getElementById('streakNum').textContent=streakData.streak;
+document.getElementById('motivMsg').textContent=motives[new Date().getDate()%motives.length];
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  const idx={'add':0,'dashboard':1,'revision':2,'insights':3,'focus':4}[name];
+  document.querySelectorAll('nav button')[idx].classList.add('active');
+  if(name==='dashboard') renderDashboard();
+  if(name==='insights') renderInsights();
+}
+
+// ── ADD MISTAKE ───────────────────────────────────────────────────────────────
+function addMistake(){
+  const s=v('f-subject'),t=v('f-topic'),q=v('f-question'),w=v('f-wrong'),c=v('f-correct'),r=v('f-reason');
+  if(!s||!t||!q||!w||!c||!r){toast('Please fill all required fields ⚠️','error');return;}
+  const m={id:Date.now(),subject:s,topic:t,question:q,wrong:w,correct:c,explanation:v('f-explanation'),reason:r,
+    reps:0,improved:false,status:'new',createdAt:new Date().toDateString()};
+  mistakes.unshift(m); save();
+  ['f-subject','f-topic','f-question','f-wrong','f-correct','f-explanation','f-reason'].forEach(id=>{document.getElementById(id).value='';});
+  toast('Mistake saved! 💾','success');
+}
+function v(id){return document.getElementById(id).value.trim();}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const total=mistakes.length, improved=mistakes.filter(m=>m.improved).length;
+  const repeated=mistakes.filter(m=>m.reps>=2).length;
+  document.getElementById('s-total').textContent=total;
+  document.getElementById('s-improved').textContent=improved;
+  document.getElementById('s-repeated').textContent=repeated;
+  const pct=total?Math.round((improved/total)*100):0;
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('prog-fill').style.width=pct+'%';
+
+  const search=document.getElementById('search').value.toLowerCase();
+  const fsub=document.getElementById('filter-subject').value;
+  const freason=document.getElementById('filter-reason').value;
+  let list=mistakes.filter(m=>{
+    const matchSearch=!search||(m.topic.toLowerCase().includes(search)||m.subject.toLowerCase().includes(search));
+    const matchSub=!fsub||m.subject===fsub;
+    const matchR=!freason||m.reason===freason;
+    return matchSearch&&matchSub&&matchR;
+  });
+
+  const el=document.getElementById('mistake-list');
+  if(!list.length){el.innerHTML=`<div class="empty"><div class="icon">📭</div><p>No mistakes found</p></div>`;return;}
+  el.innerHTML=list.map(m=>{
+    const reasonColor={'Concept Error':'badge-red','Silly Mistake':'badge-orange','Time Pressure':'badge-yellow','Guess':'badge-gray'}[m.reason]||'badge-blue';
+    const statusBadge=m.improved?`<span class="badge badge-green">✅ Improving</span>`:
+      m.reps>=3?`<span class="badge badge-red">🔁 Frequent</span>`:'';
+    return `<div class="m-card ${m.improved?'improving':''} ${m.reps>=3?'frequent':''}">
+      <div class="m-card-header">
+        <div class="m-card-title">${esc(m.topic)}</div>
+        <div class="badges">
+          <span class="badge badge-blue">${esc(m.subject)}</span>
+          <span class="badge ${reasonColor}">${esc(m.reason)}</span>
+          ${statusBadge}
+        </div>
+      </div>
+      <div class="m-card-body">
+        <strong>Q:</strong> ${esc(m.question.slice(0,120))}${m.question.length>120?'…':''}
+      </div>
+      <div class="m-card-footer">
+        <div class="rep-count">Revised <span>${m.reps}</span> time${m.reps!==1?'s':''}</div>
+        <button class="delete-btn" onclick="deleteMistake(${m.id})">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function deleteMistake(id){
+  mistakes=mistakes.filter(m=>m.id!==id); save(); renderDashboard(); toast('Deleted!');
+}
+function esc(str){const d=document.createElement('div');d.textContent=str;return d.innerHTML;}
+
+// ── REVISION ─────────────────────────────────────────────────────────────────
+function startRevision(){
+  if(!mistakes.length){toast('Add some mistakes first! 📝','error');return;}
+  revList=[...mistakes].sort((a,b)=>b.reps-a.reps);
+  revIdx=0; revShowAnswer=false;
+  document.getElementById('rev-start').style.display='none';
+  document.getElementById('rev-done').style.display='none';
+  document.getElementById('rev-active').style.display='block';
+  showRevCard();
+}
+function showRevCard(){
+  const m=revList[revIdx];
+  document.getElementById('rev-counter').textContent=`${revIdx+1} / ${revList.length}`;
+  document.getElementById('rev-step-label').textContent='Step 1 — Read the question';
+  document.getElementById('rev-question').textContent=m.question;
+  document.getElementById('rev-badges').innerHTML=`<span class="badge badge-blue">${esc(m.subject)}</span><span class="badge badge-orange">${esc(m.topic)}</span><span class="badge badge-red">${esc(m.reason)}</span>`;
+  document.getElementById('rev-wrong').style.display='none';
+  document.getElementById('rev-wrong-text').textContent=m.wrong;
+  document.getElementById('rev-answer').style.display='none';
+  document.getElementById('rev-correct-text').textContent=m.correct;
+  const expEl=document.getElementById('rev-explanation');
+  if(m.explanation){expEl.style.display='block';expEl.textContent='💡 '+m.explanation;}else{expEl.style.display='none';}
+  document.getElementById('rev-btn-show').style.display='block';
+  document.getElementById('rev-self-check').style.display='none';
+  document.getElementById('rev-warning').style.display=m.reps>=3?'flex':'none';
+}
+function showAnswer(){
+  const m=revList[revIdx];
+  document.getElementById('rev-step-label').textContent='Step 2 — Check the answer';
+  document.getElementById('rev-wrong').style.display='block';
+  document.getElementById('rev-wrong-text').textContent=m.wrong;
+  document.getElementById('rev-answer').style.display='block';
+  document.getElementById('rev-btn-show').style.display='none';
+  document.getElementById('rev-self-check').style.display='block';
+}
+function markResult(correct){
+  const idx=mistakes.findIndex(x=>x.id===revList[revIdx].id);
+  if(idx>-1){
+    if(correct){mistakes[idx].improved=true; mistakes[idx].status='improving';}
+    else{mistakes[idx].reps++; mistakes[idx].improved=false;}
+    save();
+  }
+  revIdx++;
+  if(revIdx>=revList.length){
+    document.getElementById('rev-active').style.display='none';
+    document.getElementById('rev-done').style.display='block';
+    const imp=revList.filter((_,i)=>mistakes.find(m=>m.id===revList[i].id)?.improved).length;
+    document.getElementById('rev-done-msg').textContent=`You reviewed ${revList.length} mistakes. ${imp} marked as improving! Keep it up 🚀`;
+    toast('Revision complete! 🎉','success');
+  } else {
+    showRevCard();
+  }
+}
+function endRevision(){
+  document.getElementById('rev-active').style.display='none';
+  document.getElementById('rev-start').style.display='block';
+}
+
+// ── INSIGHTS ─────────────────────────────────────────────────────────────────
+function renderInsights(){
+  const el=document.getElementById('insights-content');
+  if(!mistakes.length){el.innerHTML=`<div class="card empty"><div class="icon">📊</div><p>Add mistakes to see insights</p></div>`;return;}
+  // weak subjects
+  const subjectMap={}, reasonMap={};
+  mistakes.forEach(m=>{
+    subjectMap[m.subject]=(subjectMap[m.subject]||0)+1;
+    reasonMap[m.reason]=(reasonMap[m.reason]||0)+1;
+  });
+  const topSubs=Object.entries(subjectMap).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const topReasons=Object.entries(reasonMap).sort((a,b)=>b[1]-a[1]);
+  const maxSub=topSubs[0]?.[1]||1;
+  const maxReason=topReasons[0]?.[1]||1;
+  const topWeakSubject=topSubs[0]?.[0]||'N/A';
+  const topWeakReason=topReasons[0]?.[0]||'N/A';
+  const freqMistakes=mistakes.filter(m=>m.reps>=2).length;
+
+  el.innerHTML=`
+    <div class="big-insight">
+      <div class="lbl">🔴 Top Weak Area</div>
+      <div class="val">You are struggling most with <strong>${topWeakSubject}</strong></div>
+    </div>
+    <div class="big-insight" style="background:linear-gradient(135deg,#fff7ed,#fef2f2)">
+      <div class="lbl">⚠️ Dominant Mistake Type</div>
+      <div class="val">Most of your mistakes are <strong>${topWeakReason}</strong></div>
+    </div>
+    ${freqMistakes>0?`<div class="big-insight" style="background:linear-gradient(135deg,#fef9c3,#fef2f2)"><div class="lbl">🔁 Repeat Offenders</div><div class="val"><strong>${freqMistakes}</strong> mistake${freqMistakes>1?'s are':' is'} repeated multiple times</div></div>`:''}
+    <div class="insights-grid">
+      <div class="insight-card">
+        <h3>📚 Weak Subjects</h3>
+        ${topSubs.map(([s,c])=>`
+          <div class="weak-item">
+            <div>
+              <div class="wname">${esc(s)}</div>
+              <div class="insight-bar"><div class="insight-bar-fill" style="width:${Math.round((c/maxSub)*100)}%"></div></div>
+            </div>
+            <div class="wcount">${c}</div>
+          </div>`).join('')}
+      </div>
+      <div class="insight-card">
+        <h3>🧠 Mistake Reasons</h3>
+        ${topReasons.map(([r,c])=>`
+          <div class="weak-item">
+            <div>
+              <div class="wname">${esc(r)}</div>
+              <div class="insight-bar"><div class="insight-bar-fill" style="width:${Math.round((c/maxReason)*100)}%"></div></div>
+            </div>
+            <div class="wcount">${c}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card" style="padding:16px">
+      <h2>🏅 Best Streak</h2>
+      <p style="font-size:2rem;font-weight:800;color:var(--orange)">${streakData.best} 🔥 <span style="font-size:1rem;color:var(--gray)">days</span></p>
+    </div>
+  `;
+}
+
+// ── FOCUS ─────────────────────────────────────────────────────────────────────
+const focusMsgs=[
+  "Stay focused, eliminate mistakes! 🎯",
+  "Deep work mode: ON. Distractions: OFF. 🔕",
+  "You're building mastery right now. Keep going! 💪",
+  "25 minutes of focus beats hours of distraction. ⚡"
+];
+function setDuration(btn,mins){
+  if(focusRunning) return;
+  document.querySelectorAll('.session-duration button').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  focusDuration=mins*60; focusRemaining=focusDuration;
+  updateTimerDisplay();
+}
+function updateTimerDisplay(){
+  const m=Math.floor(focusRemaining/60).toString().padStart(2,'0');
+  const s=(focusRemaining%60).toString().padStart(2,'0');
+  document.getElementById('timer-display').textContent=`${m}:${s}`;
+}
+function focusStart(){
+  if(focusRunning){
+    // pause
+    clearInterval(focusInterval); focusRunning=false;
+    document.getElementById('focus-start-btn').textContent='▶ Resume';
+    document.getElementById('timer-state-label').textContent='Paused';
+    return;
+  }
+  focusRunning=true;
+  document.getElementById('focus-start-btn').textContent='⏸ Pause';
+  document.getElementById('timer-state-label').textContent='Focusing…';
+  document.getElementById('focus-msg').textContent=focusMsgs[Math.floor(Math.random()*focusMsgs.length)];
+  focusInterval=setInterval(()=>{
+    focusRemaining--;
+    updateTimerDisplay();
+    if(focusRemaining<=0){
+      clearInterval(focusInterval); focusRunning=false;
+      focusData.sessions++; saveFocus();
+      document.getElementById('focus-start-btn').textContent='▶ Start Session';
+      document.getElementById('timer-state-label').textContent='Done! 🎉';
+      document.getElementById('focus-msg').textContent='Session complete! You did great. Take a short break. ☕';
+      document.getElementById('focus-sessions-done').textContent=`Total sessions completed: ${focusData.sessions} 🏆`;
+      toast('Focus session complete! 🎉','success');
+    }
+  },1000);
+}
+function focusReset(){
+  clearInterval(focusInterval); focusRunning=false;
+  focusRemaining=focusDuration;
+  updateTimerDisplay();
+  document.getElementById('focus-start-btn').textContent='▶ Start Session';
+  document.getElementById('timer-state-label').textContent='Ready';
+  document.getElementById('focus-msg').textContent='Set your intention and start focusing on eliminating mistakes! 🚀';
+  document.getElementById('focus-sessions-done').textContent=focusData.sessions?`Total sessions completed: ${focusData.sessions} 🏆`:'';
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderDashboard();
+document.getElementById('focus-sessions-done').textContent=focusData.sessions?`Total sessions completed: ${focusData.sessions} 🏆`:'';
+</script>
+</body>
+</html>
